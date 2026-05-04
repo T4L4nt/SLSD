@@ -1,0 +1,11 @@
+mlx-lm
+diffusers
+accelerate
+transformers
+torch
+torchvision
+opencv-python
+pillow
+psutil
+pyyaml
+coremltools
