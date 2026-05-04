@@ -3,7 +3,9 @@
     "allow": [
       "Bash(HF_ENDPOINT=https://hf-mirror.com hf download *)",
       "Bash(conda run *)",
-      "WebSearch"
+      "WebSearch",
+      "Bash(fc-list :lang=zh)",
+      "Bash(system_profiler SPFontsDataType)"
     ]
   }
 }

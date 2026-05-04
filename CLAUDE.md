@@ -1,40 +1,54 @@
 # CLAUDE.md
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+此文件为 Claude Code (claude.ai/code) 在本仓库中工作时提供指引。
 
-## Project overview
+## 项目概览
 
 SLSD — 端侧（Apple Silicon / CUDA）文生图。用小语言模型（Qwen2.5-0.5B）将用户输入翻译为高质量 prompt，再输入轻量扩散模型（SDXS-512），在端侧实现快速文生图。
 
-## Environment
+## 运行环境
 
-- Conda env: `slsd` — all Python commands run via `conda run -n slsd python ...`
-- Device: Apple Silicon (MPS available). On CUDA machines, use `cuda` instead of `mps`.
-- HF mirror for China: `HF_ENDPOINT=https://hf-mirror.com`
+- Conda 环境: `slsd` — 所有 Python 命令通过 `conda run -n slsd python ...` 执行
+- 设备: Apple Silicon (MPS 可用)。CUDA 机器上将 `mps` 替换为 `cuda`。
+- 国内 HF 镜像: `HF_ENDPOINT=https://hf-mirror.com`
 
-## Cached models
+## 已缓存模型
 
-All models are stored under `models/` in HuggingFace cache format:
+所有模型以 HuggingFace 缓存格式存储在 `models/` 下：
 
-| Directory | Model | Use |
+| 目录 | 模型 | 用途 |
 |---|---|---|
-| `models--akleine--sdxs-512` | SDXS-512 DreamShaper (distilled SD, 882MB) | Image generation |
-| `models--mlx-community--Qwen2.5-0.5B-Instruct-4bit` | Qwen2.5-0.5B 4-bit (MLX format) | Prompt optimization |
+| `models--akleine--sdxs-512` | SDXS-512 DreamShaper (蒸馏 SD, 882MB) | 图像生成 |
+| `models--mlx-community--Qwen2.5-0.5B-Instruct-4bit` | Qwen2.5-0.5B 4-bit (MLX 格式) | 提示词优化 |
 
-## Key technical constraints
+## 关键技术约束
 
-- **SDXS-512**: Must use `num_inference_steps=1` and `guidance_scale=0`. It uses TAESD (tiny autoencoder), not a standard VAE. The local safetensors file is a single-file checkpoint — it lacks diffusers config files, so load via `StableDiffusionPipeline.from_pretrained("IDKiro/sdxs-512-dreamshaper")` which downloads the proper pipeline structure.
-- **Qwen MLX**: Load via `mlx-lm` with the local path to the snapshot directory. It's 4-bit quantized, fits in a few hundred MB of RAM.
+- **SDXS-512**: 必须使用 `num_inference_steps=1` 和 `guidance_scale=0`。它使用 TAESD（微型自编码器），而非标准 VAE。本地 safetensors 是单文件 checkpoint，缺少 diffusers 所需的 config 文件，因此需通过 `StableDiffusionPipeline.from_pretrained("IDKiro/sdxs-512-dreamshaper")` 加载，这会下载完整的 pipeline 结构。
+- **Qwen MLX**: 通过 `mlx-lm` 加载，路径指向本地 snapshot 目录。4-bit 量化，仅占用几百 MB 内存。
 
-## Planned directory structure (from README)
+## 目录结构
 
 ```
-src/slm/          # Prompt optimization (Qwen2.5-0.5B via MLX)
-src/sd/           # Image generation (SDXS via diffusers)
-src/pipeline.py   # End-to-end glue
-configs/          # Device configs (Apple Silicon / Ubuntu+CUDA)
-data/             # Training/eval data
-outputs/          # Generated images
+slsd/
+├── models/                   # 预训练模型缓存（HF 格式）
+│   ├── models--akleine--sdxs-512/        # 图像生成 (SDXS-512 DreamShaper, 882MB)
+│   └── models--mlx-community--Qwen2.5-0.5B-Instruct-4bit/  # 提示词优化 (4-bit MLX)
+├── src/
+│   ├── slm.py                # 提示词优化 (Qwen2.5-0.5B via MLX)
+│   ├── sd.py                 # 图像生成 (SDXS via diffusers)
+│   └── pipeline.py           # 端到端胶水代码
+├── scripts/
+│   └── run.py                # CLI 入口
+├── config.py                 # 设备/精度配置 (Apple Silicon / CUDA)
+└── outputs/                  # 生成结果 (.gitignore)
 ```
 
-Currently only `generate.py` (a standalone SDXS invocation script) exists at the repo root.
+## 常用命令
+
+```bash
+# 运行完整 pipeline（SLM 提示词优化 + SD 出图）
+conda run -n slsd python scripts/run.py "一只猫坐在桌上"
+
+# 仅图像生成（跳过 SLM）
+conda run -n slsd python -c "from src.sd import generate; generate('a cat').save('out.png')"
+```
