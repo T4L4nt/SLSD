@@ -2,3 +2,10 @@ outputs/
 __pycache__/
 *.pyc
 .DS_Store
+*.log
+
+# Downloaded pretrained models (except LoRA adapter)
+models/models--*/
+
+# Local settings
+.claude/settings.local.json

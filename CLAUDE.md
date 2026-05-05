@@ -30,15 +30,23 @@ SLSD — 端侧（Apple Silicon / CUDA）文生图。用小语言模型（Qwen2.
 
 ```
 slsd/
-├── models/                   # 预训练模型缓存（HF 格式）
-│   ├── models--akleine--sdxs-512/        # 图像生成 (SDXS-512 DreamShaper, 882MB)
-│   └── models--mlx-community--Qwen2.5-0.5B-Instruct-4bit/  # 提示词优化 (4-bit MLX)
+├── assets/                   # README 用对比图 (纳入 git)
+├── data/
+│   ├── sd_prompt_pairs_200.json      # 原始 300 条训练数据
+│   └── slm_train/                    # train/valid/test (JSONL)
+├── models/
+│   ├── models--akleine--sdxs-512/    # 图像生成 (不纳入 git)
+│   ├── models--mlx-community--.../   # 提示词优化 (不纳入 git)
+│   └── slm-lora/                     # LoRA adapter (纳入 git, ~12MB)
 ├── src/
-│   ├── slm.py                # 提示词优化 (Qwen2.5-0.5B via MLX)
+│   ├── slm.py                # 提示词优化 (加载 LoRA adapter)
 │   ├── sd.py                 # 图像生成 (SDXS via diffusers)
-│   └── pipeline.py           # 端到端胶水代码
+│   └── pipeline.py           # 端到端流程
 ├── scripts/
-│   └── run.py                # CLI 入口
+│   ├── run.py                # CLI 入口
+│   ├── compare_slm.py        # 三栏对比脚本 (Raw vs original vs LoRA)
+│   ├── prepare_data.py       # JSON → JSONL 数据预处理
+│   └── train_slm.py          # LoRA 训练脚本
 ├── config.py                 # 设备/精度配置 (Apple Silicon / CUDA)
 └── outputs/                  # 生成结果 (.gitignore)
 ```
@@ -51,4 +59,13 @@ conda run -n slsd python scripts/run.py "一只猫坐在桌上"
 
 # 仅图像生成（跳过 SLM）
 conda run -n slsd python -c "from src.sd import generate; generate('a cat').save('out.png')"
+
+# 三栏对比（评估 SLM 效果）
+conda run -n slsd python scripts/compare_slm.py
+
+# 数据预处理（JSON → JSONL）
+conda run -n slsd python scripts/prepare_data.py
+
+# LoRA 训练
+conda run -n slsd python scripts/train_slm.py
 ```
